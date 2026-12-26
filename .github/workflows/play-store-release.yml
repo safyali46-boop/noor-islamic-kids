@@ -14,6 +14,8 @@ on:
           - beta
           - production
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
@@ -36,7 +38,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Check signing secrets
+      - name: Check signing & Play Store secrets
         id: check_secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -44,18 +46,18 @@ jobs:
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "has_keystore=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::KEYSTORE_BASE64 secret not configured yet. Skipping signed Play Store build. See PLAY_STORE_GUIDE.md section 6."
+            echo "::notice::KEYSTORE_BASE64 not set yet — building unsigned AAB and debug APK artifacts only."
           else
             echo "has_keystore=true" >> "$GITHUB_OUTPUT"
           fi
           if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
             echo "has_play_json=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::PLAY_SERVICE_ACCOUNT_JSON secret not configured yet. AAB will be built as an artifact only."
+            echo "::notice::PLAY_SERVICE_ACCOUNT_JSON not set yet — skipping automatic Google Play upload."
           else
             echo "has_play_json=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Decode Upload Keystore
+      - name: Decode Upload Keystore (when configured)
         if: steps.check_secrets.outputs.has_keystore == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -71,17 +73,21 @@ jobs:
           keyPassword=$KEY_PASSWORD
           EOF
 
-      - name: Build Signed Release AAB
-        if: steps.check_secrets.outputs.has_keystore == 'true'
+      - name: Build Debug APK and Release AAB
         run: |
           chmod +x ./gradlew
-          ./gradlew bundleRelease --no-daemon
+          ./gradlew assembleDebug bundleRelease --no-daemon
 
-      - name: Upload AAB artifact
-        if: steps.check_secrets.outputs.has_keystore == 'true'
+      - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-aab
+          name: NoorAlSagheer-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Release AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoorAlSagheer-release-aab
           path: app/build/outputs/bundle/release/app-release.aab
 
       - name: Upload to Google Play Console
