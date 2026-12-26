@@ -84,3 +84,18 @@
 5. **شرط الحسابات الشخصية الجديدة (بعد نوفمبر 2023):**
    ارفع ملف `app-release.aab` في مسار **Closed Testing (الاختبار المغلق)** وأضف **12 مختبِرًا على الأقل** يبقون مشتركين لمدة **14 يومًا متواصلة**.
 6. بعد مرور 14 يومًا قدّم طلب **Apply for production** وسيُراجع التطبيق خلال أيام قليلة ليصبح متاحًا للجميع على Google Play!
+
+---
+
+## 6) الرفع التلقائي عبر GitHub Actions (للتحديثات المستقبلية)
+
+تمت إضافة ملف `.github/workflows/play-store-release.yml` في المستودع. بعد إنشاء التطبيق **مرة واحدة فقط** داخل Google Play Console ورفع أول نسخة:
+
+1. من إعدادات مستودع GitHub → **Settings → Secrets and variables → Actions** أضف الأسرار التالية:
+   - `KEYSTORE_BASE64`: محتوى ملف `noor-upload-key.jks` مشفّرًا بـ Base64
+   - `KEYSTORE_PASSWORD`: كلمة مرور الـ keystore
+   - `KEY_ALIAS`: اسم الـ alias (مثلًا `noor-upload`)
+   - `KEY_PASSWORD`: كلمة مرور المفتاح
+   - `PLAY_SERVICE_ACCOUNT_JSON`: ملف JSON لحساب الخدمة (Service Account) من Google Cloud بعد ربطه بـ Play Console
+2. شغّل الـ Workflow من تبويب **Actions → Build & Publish to Google Play → Run workflow** (أو عبر دفع tag مثل `v1.0.1`) ليتم بناء ملف `app-release.aab` الموقّع ورفعه تلقائيًا إلى المسار المختار (`internal` / `alpha` / `beta` / `production`).
+
